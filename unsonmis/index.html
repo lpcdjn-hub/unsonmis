@@ -2991,23 +2991,40 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
  let activeMusicTvUrl=null;
  function stop(){
   if(hls){hls.destroy();hls=null;}
-  video.pause();video.removeAttribute('src');video.load();box.hidden=true;
-  if(activeMusicTvUrl && currentQueue[currentIndex]?.url===activeMusicTvUrl){
-   audio.pause();audio.removeAttribute("src");audio.load();
-   if(audioHls){audioHls.destroy();audioHls=null;}
-   markPlaybackStopped();
-   activeMusicTvUrl=null;
-   document.getElementById("npTitle").textContent="Lecture arrêtée";
-   document.getElementById("npArtist").textContent="Choisis une radio ou une musique";
-   if("mediaSession" in navigator){try{navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;}catch(e){}}
-  }
+  video.pause();video.removeAttribute('src');video.load();
+  box.hidden=true;
+  activeMusicTvUrl=null;
  }
- function play(item){
+ async function play(item){
+  if(!item||!item.url)return;
   if(hls){hls.destroy();hls=null;}
   video.pause();video.removeAttribute('src');video.load();
+  // Les chaînes musicales se lisent dans le lecteur vidéo intégré,
+  // pas dans le mini-lecteur audio fixe.
+  if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
+  if(audioHls){audioHls.destroy();audioHls=null;}
+  if(typeof markPlaybackStopped==="function")markPlaybackStopped();
   activeMusicTvUrl=item.url;
-  box.hidden=true;
-  window.playFromQueue([{title:item.name,artist:"Chaîne musicale en direct",url:item.url,isLive:true}],0);
+  now.textContent=item.name+" · En direct";
+  box.hidden=false;
+  box.scrollIntoView({behavior:'smooth',block:'center'});
+  try{
+   if(/\\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
+    hls=new Hls({enableWorker:true});
+    hls.loadSource(item.url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
+    hls.on(Hls.Events.ERROR,(_event,data)=>{
+     if(data.fatal){status.textContent="Flux vidéo indisponible pour cette chaîne. Essaie une autre chaîne.";stop();}
+    });
+   }else{
+    video.src=item.url;
+    const p=video.play();
+    if(p&&typeof p.catch==="function")p.catch(()=>{status.textContent="Appuie sur Lecture dans le lecteur vidéo si le démarrage automatique est bloqué."});
+   }
+  }catch(e){
+   status.textContent="Impossible de démarrer ce flux vidéo. Essaie une autre chaîne.";
+  }
  }
  function render(){
   const q=input.value.trim().toLocaleLowerCase();
