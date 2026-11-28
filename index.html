@@ -512,6 +512,46 @@
     font-family: 'Montserrat', sans-serif;
   }
   .brand-fallback { font-family: 'Playfair Display', Georgia, serif; font-style: italic; }
+
+/* Signature visuelle UNSONMIS : italique éditorial, élégant et lisible */
+:root { --font-display: 'Playfair Display', Georgia, serif; --font-ui: 'Montserrat', Arial, sans-serif; }
+header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
+.tagline {
+  font-family: var(--font-display); font-style: italic; font-weight: 800;
+  font-size: clamp(1rem, 3.8vw, 1.35rem); letter-spacing: .01em;
+  text-transform: none;
+}
+.founder-credit { font-family: var(--font-display); font-style: italic; font-size: .9rem; }
+.founder-credit strong { color: #e33a3a; }
+.action-pill, .tab-btn, .chip, .search-box button,
+.custom-radio-form button, .ctrl-btn, .share-radio-btn, .favorite-btn,
+.cross-promo-actions a, .cross-promo-actions button {
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+}
+.action-pill { border-radius: 24px; padding: 9px 15px; }
+.action-pill.primary { background: #171717; }
+.action-pill.red { background: #171313; }
+.app-project-links { background: #101713; border-color: #365b42; }
+.app-project-links > strong, .cross-promo-text h2, .cinema-heading h2 {
+  font-family: var(--font-display); font-style: italic; font-weight: 800;
+}
+.app-project-link-list a {
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+  background: linear-gradient(180deg,#202a23,#111713); border-color: #47634e;
+}
+.item-title, .np-title, .section-info, .modal-card h3 {
+  font-family: var(--font-display); font-style: italic; font-weight: 800;
+}
+.np-title { font-size: 1.05rem; letter-spacing: .01em; }
+.np-artist, .item-sub, .source-note, .cinema-heading p, .cinema-note {
+  font-family: var(--font-ui); font-style: normal;
+}
+.player-bar { background: linear-gradient(180deg,#141414,#080808); }
+.play-main { border: 2px solid #9b2828; box-shadow: none; }
+.ctrl-btn:hover { color: #f2b705; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
 </style>
 </head>
 <body>
