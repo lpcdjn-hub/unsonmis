@@ -1481,6 +1481,57 @@ header, .brand-banner, .top-actions .action-pill,
 .player-bar { background: linear-gradient(180deg,#141414,#080808); }
 .play-main { border: 2px solid #9b2828; box-shadow: none; }
 .ctrl-btn:hover { color: #f2b705; }
+
+/* Finition mate : suppression des halos néon sur toute l'interface */
+header, .brand-banner, .top-actions .action-pill,
+.app-project-links, .app-project-links > strong,
+.app-project-link-list a, .section-info, .player-bar,
+.player-inner, .player-top, #visualizer, .ctrl-btn,
+#shuffleBtn, #loopBtn, .play-main, .cinema-heading,
+.cinema-heading h2, .cross-promo-text h2, .focus-mode-exit {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+.top-actions .action-pill.primary {
+  border: 2px solid #8a8a8a !important;
+  color: #f2c51a !important;
+  background: #101010 !important;
+}
+.top-actions .action-pill:not(.primary):not(.red) {
+  border: 2px solid #bdbdbd !important;
+  color: #f4f4f4 !important;
+  background: #101010 !important;
+}
+.top-actions .action-pill.red {
+  border: 2px solid #8f343b !important;
+  color: #f4f4f4 !important;
+  background: #101010 !important;
+}
+.app-project-links {
+  background: #101010 !important;
+  border: 2px solid #777 !important;
+}
+.app-project-links > strong { color: #f4f4f4 !important; }
+.app-project-link-list a {
+  background: #171717 !important;
+  border: 1px solid #777 !important;
+  color: #f4f4f4 !important;
+}
+.tagline, .np-title { text-shadow: none !important; }
+#visualizer {
+  border: 1px solid #777 !important;
+  background: #080808 !important;
+}
+#shuffleBtn, #loopBtn {
+  box-shadow: none !important;
+  border: 1px solid #b18b12 !important;
+}
+.play-main {
+  box-shadow: none !important;
+  border: 2px solid #9a454d !important;
+}
+.player-bar { box-shadow: none !important; }
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
