@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="UNSONMIS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600;1,700;1,800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <title>UNSONMIS — On n'arrête pas un peuple qui danse</title>
 <style>
   :root {
@@ -23,14 +23,14 @@
     --yellow: #f2b705;
     --green: #22c55e;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-style: normal !important; }
-  body, body *:not(svg):not(path) { font-family: "Permanent Marker", "Trebuchet MS", sans-serif !important; font-style: normal !important; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: "Montserrat", Arial, sans-serif; }
   html, body { width:100%; max-width:100%; overflow-x:hidden; }
   img, canvas, input, textarea, select, button { max-width:100%; }
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: "Permanent Marker", "Trebuchet MS", sans-serif;
+    font-family: "Montserrat", Arial, sans-serif;
     padding-bottom: 155px;
     min-height: 100vh;
   }
@@ -1454,6 +1454,33 @@ header, .brand-banner, .top-actions .action-pill,
 .np-title, .tagline, .founder-credit strong {
   text-shadow: none !important;
 }
+
+/* UNSONMIS — typographie italique élégante, sans halos néon */
+:root { --font-display: "Playfair Display", Georgia, serif; --font-ui: "Montserrat", Arial, sans-serif; }
+.tagline, .np-title, .item-title, .section-info, .cinema-heading h2,
+.cross-promo-text h2, .app-project-links > strong, .modal-card h3 {
+  font-family: var(--font-display); font-style: italic; font-weight: 800;
+  letter-spacing: .01em;
+}
+.tagline { font-size: clamp(1rem, 3.8vw, 1.35rem); text-transform: none; }
+.founder-credit { font-family: var(--font-display); font-style: italic; font-size: .9rem; }
+.founder-credit strong { color: #e33a3a; }
+.action-pill, .tab-btn, .chip, .search-box button, .custom-radio-form button,
+.ctrl-btn, .share-radio-btn, .favorite-btn, .cross-promo-actions a,
+.cross-promo-actions button {
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+}
+.item-sub, .np-artist, .source-note, .cinema-heading p, .cinema-note,
+.cross-promo-text p { font-family: var(--font-ui); font-style: normal; }
+.action-pill { border-radius: 24px; padding: 9px 15px; }
+.app-project-links { background: #101713; border-color: #365b42; }
+.app-project-link-list a {
+  font-family: var(--font-display); font-style: italic; font-weight: 700;
+  background: linear-gradient(180deg,#202a23,#111713); border-color: #47634e;
+}
+.player-bar { background: linear-gradient(180deg,#141414,#080808); }
+.play-main { border: 2px solid #9b2828; box-shadow: none; }
+.ctrl-btn:hover { color: #f2b705; }
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
