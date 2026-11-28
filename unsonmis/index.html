@@ -1532,6 +1532,38 @@ header, .brand-banner, .top-actions .action-pill,
   border: 2px solid #9a454d !important;
 }
 .player-bar { box-shadow: none !important; }
+
+/* Correctif final anti-halo : sélecteurs plus spécifiques que les anciens thèmes */
+header .brand-banner,
+header .top-actions .action-pill,
+header .top-actions .action-pill.primary,
+header .top-actions .action-pill.red,
+.app-project-links,
+.app-project-link-list a,
+.player-bar #visualizer,
+.player-bar #shuffleBtn,
+.player-bar #loopBtn,
+.player-bar .play-main {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+header .top-actions .action-pill.primary {
+  border: 2px solid #8a8a8a !important;
+  background: #101010 !important;
+  color: #e7c52b !important;
+}
+header .top-actions .action-pill:not(.primary):not(.red) {
+  border: 2px solid #bdbdbd !important;
+  background: #101010 !important;
+  color: #f4f4f4 !important;
+}
+header .top-actions .action-pill.red {
+  border: 2px solid #8f343b !important;
+  background: #101010 !important;
+  color: #f4f4f4 !important;
+}
+header { border-bottom: 1px solid #333 !important; }
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
