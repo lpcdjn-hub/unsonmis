@@ -3009,7 +3009,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   box.hidden=false;
   box.scrollIntoView({behavior:'smooth',block:'center'});
   try{
-   if(/\\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
+   if(/\.m3u8(?:$|[?#])/i.test(item.url)&&window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true});
     hls.loadSource(item.url);
     hls.attachMedia(video);
