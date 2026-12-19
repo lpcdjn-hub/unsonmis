@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
                 controller = controllerFuture.get();
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(PlaybackException error) {
-                        runOnUiThread(() -> sendStatus("Erreur audio (" + error.errorCodeName + ") : " + safeMessage(error)));
+                        runOnUiThread(() -> sendStatus("Erreur audio : " + safeMessage(error)));
                     }
                     @Override public void onIsPlayingChanged(boolean playing) {
                         runOnUiThread(() -> {
