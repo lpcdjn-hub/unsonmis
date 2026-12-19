@@ -1,7 +1,8 @@
-const CACHE_NAME = "unsonmis-shell-v29";
+const CACHE_NAME = "unsonmis-shell-v30";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./newpipe-integration.js?v=1",
   "./manifest.webmanifest",
   "./assets/graffiti-wall.svg",
   "./assets/graffiti-wall.svg?v=6",
