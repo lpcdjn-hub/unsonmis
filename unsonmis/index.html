@@ -1594,7 +1594,15 @@ header { border-bottom: 1px solid #333 !important; }
       <input id="newPipeHomeQuery" type="search" placeholder="Artiste, chanson, DJ set…" aria-label="Rechercher une musique" autocomplete="off">
       <button type="submit" aria-label="Rechercher">⌕</button>
     </form>
-    <div class="np-home-search-note" id="newPipeHomeStatus">Recherche et lecture via l’application Android UNSONMIS.</div>
+    <div class="np-home-search-note" id="newPipeHomeStatus">Recherche et lecture intégrées à UNSONMIS.</div>
+    <div id="newPipeHomeResults" class="track-list" style="margin-top:9px"></div>
+    <div id="newPipeMiniPlayer" style="display:none;margin-top:10px;padding:10px;border:1px solid #6b2028;border-radius:10px;background:#171717">
+      <div id="newPipeNowPlaying" style="font-weight:700;color:#fff;margin-bottom:8px">Aucun morceau en lecture</div>
+      <div style="display:flex;gap:8px">
+        <button type="button" onclick="window.UNSONMISNewPipe&&UNSONMISNewPipe.pause()" style="flex:1;background:#333;color:#fff;border:0;border-radius:7px;padding:9px">Ⅱ Pause</button>
+        <button type="button" onclick="window.UNSONMISNewPipe&&UNSONMISNewPipe.resume()" style="flex:1;background:#333;color:#fff;border:0;border-radius:7px;padding:9px">▶ Reprendre</button>
+      </div>
+    </div>
   </section>
   <div class="top-actions">
     <label class="action-pill primary" for="localFilesInput">📁 + Fichiers locaux</label>
@@ -3112,13 +3120,34 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
    event.preventDefault();
    const query=field.value.trim();
    if(!query){status.textContent='Entre un artiste, un titre ou un DJ set.';field.focus();return;}
-   status.textContent='Ouverture de la recherche musicale Android…';
-   const encoded=encodeURIComponent(query);
-   const intentUrl='intent://search?q='+encoded+'#Intent;scheme=unsonmis;package=fr.unsonmis.app.newpipe;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
-   window.location.href=intentUrl;
-   window.setTimeout(function(){status.textContent='Si UNSONMIS ne s’ouvre pas, vérifie que la dernière version Android est installée.';},1800);
+   status.textContent='Recherche NewPipe en cours…';
+   const results=document.getElementById('newPipeHomeResults');
+   if(results)results.innerHTML='';
+   if(window.UNSONMISNewPipe){window.UNSONMISNewPipe.search(query);}
+   else {status.textContent='La recherche NewPipe intégrée est disponible dans l’application Android UNSONMIS mise à jour.';}
  });
 })();
 </script>
-</body>
+<script>
+window.onNativeNewPipeStatus=function(message){
+ const el=document.getElementById('newPipeHomeStatus'); if(el)el.textContent=message;
+};
+window.onNativeNewPipeResults=function(payload){
+ const host=document.getElementById('newPipeHomeResults'); if(!host)return;
+ let items=[]; try{items=JSON.parse(payload);}catch(e){}
+ host.innerHTML='';
+ items.forEach(function(item){
+  const button=document.createElement('button'); button.type='button';
+  button.style.cssText='display:block;width:100%;text-align:left;background:#202024;color:#fff;border:0;border-radius:8px;padding:11px;margin:5px 0;font-weight:600';
+  button.textContent=item.title+'\\n'+item.artist;
+  button.addEventListener('click',function(){
+   const player=document.getElementById('newPipeMiniPlayer');
+   const now=document.getElementById('newPipeNowPlaying');
+   if(player)player.style.display='block';
+   if(now)now.textContent='▶ '+item.title+' — '+item.artist;
+   if(window.UNSONMISNewPipe)window.UNSONMISNewPipe.play(item.url,item.title,item.artist);
+  });
+  host.appendChild(button);
+ });
+};</script>\n</body>
 </html>
