@@ -1603,6 +1603,7 @@ header { border-bottom: 1px solid #333 !important; }
 <div class="tabs">
   <button class="tab-btn active" data-tab="radios">📻 Webradios (Tous styles)</button>
   <button class="tab-btn" data-tab="tracks">🎵 Découvertes Audius</button>
+  <button class="tab-btn" data-tab="newpipe">▶️ NewPipe</button>
   <button class="tab-btn" data-tab="free">🌍 Musique libre</button>
   <button class="tab-btn" data-tab="local">💾 Mes Sons (<span id="localCount">0</span>)</button>
   <button class="tab-btn" data-tab="community">🎤 Communauté</button>
@@ -1667,6 +1668,15 @@ header { border-bottom: 1px solid #333 !important; }
     </div>
     <div class="track-list" id="trackList"></div>
   </div>
+
+  <section id="tab-newpipe" class="hidden community-panel" style="margin-bottom:16px">
+    <h2>▶️ NewPipe — Explorer la musique</h2>
+    <p>Recherche de contenus audio via NewPipe Extractor. Les résultats et la lecture dans UNSONMIS seront disponibles après déploiement du service de connexion.</p>
+    <div class="search-box"><input id="newpipeSearch" type="search" placeholder="Artiste, titre, DJ set…"><button id="newpipeSearchBtn" type="button">Rechercher</button></div>
+    <p class="community-status" id="newpipeStatus" role="status" aria-live="polite"></p>
+    <div class="track-list" id="newpipeResults"></div>
+    <p class="community-note">UNSONMIS est indépendant de NewPipe. Les contenus restent soumis aux conditions et droits de leurs plateformes d’origine.</p>
+  </section>
 
   <div id="tab-free" class="hidden">
     <section class="community-panel">
@@ -2619,7 +2629,7 @@ function switchTab(tabName) {
   document.querySelectorAll(".tab-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.tab === tabName);
   });
-  ["radios","tracks","free","local","community","member","favorites","cinema","music-tv"].forEach(name => {
+  ["radios","tracks","newpipe","free","local","community","member","favorites","cinema","music-tv"].forEach(name => {
     const panel = document.getElementById("tab-" + name);
     if (panel) { panel.classList.toggle("hidden", name !== tabName); panel.style.display = name === tabName ? "block" : "none"; }
   });
@@ -2934,6 +2944,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 </script>
 
+<script src="./newpipe-integration.js?v=1"></script>
 <script src="./external-platforms.js?v=20261127-favorites-share2"></script>
 <script src="./world-radio.js?v=20261127-share-fix3"></script>
 <script>
