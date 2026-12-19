@@ -2518,6 +2518,18 @@ if ("mediaSession" in navigator) {
 }
 
 playPauseButton.onclick = async () => {
+  if (window.unsonmisNativeTrackActive && window.UNSONMISNewPipe) {
+    if (window.unsonmisNativeTrackPaused) {
+      window.UNSONMISNewPipe.resume();
+      window.unsonmisNativeTrackPaused=false;
+      playPauseButton.textContent="⏸";
+    } else {
+      window.UNSONMISNewPipe.pause();
+      window.unsonmisNativeTrackPaused=true;
+      playPauseButton.textContent="▶";
+    }
+    return;
+  }
   if (!audio.src) {
     document.getElementById("npTitle").textContent = "Aucune radio sélectionnée";
     document.getElementById("npArtist").textContent = "Choisis une radio ou un morceau pour commencer";
@@ -3141,10 +3153,20 @@ window.onNativeNewPipeResults=function(payload){
   button.style.cssText='display:block;width:100%;text-align:left;background:#202024;color:#fff;border:0;border-radius:8px;padding:11px;margin:5px 0;font-weight:600';
   button.textContent=item.title+'\\n'+item.artist;
   button.addEventListener('click',function(){
+   window.unsonmisNativeTrackActive=true;
+   window.unsonmisNativeTrackTitle=item.title;
+   window.unsonmisNativeTrackArtist=item.artist;
+   document.getElementById('npTitle').textContent=item.title;
+   document.getElementById('npArtist').textContent=item.artist+' · NewPipe';
+   document.getElementById('currentTime').textContent='0:00';
+   document.getElementById('durationTime').textContent='NewPipe';
+   document.getElementById('seekBar').value=0;
+   document.getElementById('seekBar').disabled=true;
+   document.getElementById('playPauseBtn').textContent='⏳';
    const player=document.getElementById('newPipeMiniPlayer');
-   const now=document.getElementById('newPipeNowPlaying');
-   if(player)player.style.display='block';
-   if(now)now.textContent='▶ '+item.title+' — '+item.artist;
+   if(player)player.style.display='none';
+   const status=document.getElementById('newPipeHomeStatus');
+   if(status)status.textContent='Lecture dans le lecteur principal UNSONMIS.';
    if(window.UNSONMISNewPipe)window.UNSONMISNewPipe.play(item.url,item.title,item.artist);
   });
   host.appendChild(button);
