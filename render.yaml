@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: unsonmis-newpipe
+    runtime: docker
+    plan: free
+    rootDir: unsonmis/newpipe-service
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/newpipe/health
+    envVars:
+      - key: UNSONMIS_ORIGIN
+        value: https://lpcdjn-hub.github.io
