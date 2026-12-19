@@ -3114,7 +3114,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
    if(!query){status.textContent='Entre un artiste, un titre ou un DJ set.';field.focus();return;}
    status.textContent='Ouverture de la recherche musicale Android…';
    const encoded=encodeURIComponent(query);
-   const intentUrl='intent://search?q='+encoded+'#Intent;scheme=unsonmis;package=fr.unsonmis.app;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+   const intentUrl='intent://search?q='+encoded+'#Intent;scheme=unsonmis;package=fr.unsonmis.app.newpipe;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
    window.location.href=intentUrl;
    window.setTimeout(function(){status.textContent='Si UNSONMIS ne s’ouvre pas, vérifie que la dernière version Android est installée.';},1800);
  });
