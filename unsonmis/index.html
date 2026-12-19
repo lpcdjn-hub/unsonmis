@@ -3150,24 +3150,36 @@ window.onNativeNewPipeResults=function(payload){
  host.innerHTML='';
  items.forEach(function(item){
   const button=document.createElement('button'); button.type='button';
-  button.style.cssText='display:block;width:100%;text-align:left;background:#202024;color:#fff;border:0;border-radius:8px;padding:11px;margin:5px 0;font-weight:600';
-  button.textContent=item.title+'\\n'+item.artist;
+  button.style.cssText='display:block;width:100%;text-align:left;white-space:pre-line;background:#202024;color:#fff;border:0;border-radius:8px;padding:13px;margin:6px 0;font-weight:600';
+  button.textContent=item.title+'\\n'+item.artist+'  ·  ▶ ÉCOUTER';
   button.addEventListener('click',function(){
+   const title=document.getElementById('npTitle');
+   const artist=document.getElementById('npArtist');
+   const play=document.getElementById('playPauseBtn');
+   const seek=document.getElementById('seekBar');
+   const current=document.getElementById('currentTime');
+   const duration=document.getElementById('durationTime');
    window.unsonmisNativeTrackActive=true;
    window.unsonmisNativeTrackTitle=item.title;
    window.unsonmisNativeTrackArtist=item.artist;
-   document.getElementById('npTitle').textContent=item.title;
-   document.getElementById('npArtist').textContent=item.artist+' · NewPipe';
-   document.getElementById('currentTime').textContent='0:00';
-   document.getElementById('durationTime').textContent='NewPipe';
-   document.getElementById('seekBar').value=0;
-   document.getElementById('seekBar').disabled=true;
-   document.getElementById('playPauseBtn').textContent='⏳';
-   const player=document.getElementById('newPipeMiniPlayer');
-   if(player)player.style.display='none';
+   window.unsonmisNativeTrackPaused=false;
+   function paintNativePlayer(){
+    if(title)title.textContent=item.title;
+    if(artist)artist.textContent=(item.artist||'Artiste inconnu')+' · NewPipe';
+    if(play)play.textContent='Ⅱ';
+    if(current)current.textContent='En lecture';
+    if(duration)duration.textContent='NewPipe';
+    if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
+   }
+   paintNativePlayer();
+   const mini=document.getElementById('newPipeMiniPlayer');
+   if(mini)mini.style.display='none';
    const status=document.getElementById('newPipeHomeStatus');
-   if(status)status.textContent='Lecture dans le lecteur principal UNSONMIS.';
+   if(status)status.textContent='▶ '+item.title+' — lecture dans le lecteur principal.';
    if(window.UNSONMISNewPipe)window.UNSONMISNewPipe.play(item.url,item.title,item.artist);
+   // Réapplique l’affichage après le démarrage natif, au cas où un événement audio HTML le réinitialise.
+   setTimeout(paintNativePlayer,250);
+   setTimeout(paintNativePlayer,900);
   });
   host.appendChild(button);
  });
