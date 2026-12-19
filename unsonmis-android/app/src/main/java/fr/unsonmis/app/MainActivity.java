@@ -55,7 +55,9 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new NewPipeBridge(), "UNSONMISNewPipe");
         setContentView(web);
-        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/");
+        web.clearCache(true);
+        web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-2");
 
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
