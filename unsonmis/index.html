@@ -1596,7 +1596,7 @@ header { border-bottom: 1px solid #333 !important; }
     </form>
     <div class="np-home-search-note" id="newPipeHomeStatus">Recherche et lecture intégrées à UNSONMIS.</div>
     <div id="newPipeHomeResults" class="track-list" style="margin-top:9px"></div>
-    <div id="newPipeMiniPlayer" style="display:none;margin-top:10px;padding:10px;border:1px solid #6b2028;border-radius:10px;background:#171717">
+    <div id="newPipeMiniPlayer" style="display:none!important;margin-top:10px;padding:10px;border:1px solid #6b2028;border-radius:10px;background:#171717">
       <div id="newPipeNowPlaying" style="font-weight:700;color:#fff;margin-bottom:8px">Aucun morceau en lecture</div>
       <div style="display:flex;gap:8px">
         <button type="button" onclick="window.UNSONMISNewPipe&&UNSONMISNewPipe.pause()" style="flex:1;background:#333;color:#fff;border:0;border-radius:7px;padding:9px">Ⅱ Pause</button>
@@ -3159,6 +3159,10 @@ window.onNativeNewPipeResults=function(payload){
    const seek=document.getElementById('seekBar');
    const current=document.getElementById('currentTime');
    const duration=document.getElementById('durationTime');
+   document.body.classList.remove('focus-mode');
+   const playerBar=document.querySelector('.player-bar');
+   if(playerBar){playerBar.style.setProperty('display','block','important');playerBar.style.setProperty('visibility','visible','important');playerBar.style.setProperty('opacity','1','important');playerBar.style.setProperty('z-index','9999','important');}
+   document.body.style.setProperty('padding-bottom','190px','important');
    window.unsonmisNativeTrackActive=true;
    window.unsonmisNativeTrackTitle=item.title;
    window.unsonmisNativeTrackArtist=item.artist;
@@ -3180,6 +3184,7 @@ window.onNativeNewPipeResults=function(payload){
    // Réapplique l’affichage après le démarrage natif, au cas où un événement audio HTML le réinitialise.
    setTimeout(paintNativePlayer,250);
    setTimeout(paintNativePlayer,900);
+   setTimeout(()=>{if(playerBar)playerBar.scrollIntoView({block:'end',behavior:'smooth'});},300);
   });
   host.appendChild(button);
  });
