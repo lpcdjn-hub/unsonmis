@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         setContentView(web);
         web.clearCache(true);
         web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
-        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/unsonmis/?appbuild=20261219-5");
+        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-6");
 
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
