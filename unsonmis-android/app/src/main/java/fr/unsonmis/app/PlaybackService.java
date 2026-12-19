@@ -16,9 +16,14 @@ public final class PlaybackService extends MediaSessionService {
         super.onCreate();
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-                .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 UNSONMIS/1.0")
+                .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+                .setDefaultRequestProperties(java.util.Map.of(
+                        "Referer", "https://www.youtube.com/",
+                        "Origin", "https://www.youtube.com",
+                        "Accept-Language", "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7"
+                ))
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15000)
+                .setConnectTimeoutMs(25000)
                 .setReadTimeoutMs(30000);
 
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(this, httpFactory);
