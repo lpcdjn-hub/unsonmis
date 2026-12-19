@@ -3141,6 +3141,35 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 })();
 </script>
 <script>
+window.onNativeTrackState=function(titleText,artistText,playing){
+ window.unsonmisNativeTrackActive=true;
+ window.unsonmisNativeTrackTitle=titleText||'Musique NewPipe';
+ window.unsonmisNativeTrackArtist=artistText||'Artiste inconnu';
+ window.unsonmisNativeTrackPaused=!playing;
+ document.body.classList.remove('focus-mode');
+ const bar=document.querySelector('.player-bar');
+ if(bar){
+  bar.style.setProperty('display','block','important');
+  bar.style.setProperty('visibility','visible','important');
+  bar.style.setProperty('opacity','1','important');
+  bar.style.setProperty('position','fixed','important');
+  bar.style.setProperty('bottom','0','important');
+  bar.style.setProperty('z-index','99999','important');
+ }
+ document.body.style.setProperty('padding-bottom','190px','important');
+ const title=document.getElementById('npTitle');
+ const artist=document.getElementById('npArtist');
+ const play=document.getElementById('playPauseBtn');
+ const current=document.getElementById('currentTime');
+ const duration=document.getElementById('durationTime');
+ const seek=document.getElementById('seekBar');
+ if(title)title.textContent=window.unsonmisNativeTrackTitle;
+ if(artist)artist.textContent=window.unsonmisNativeTrackArtist+' · NewPipe';
+ if(play)play.textContent=playing?'Ⅱ':'▶';
+ if(current)current.textContent=playing?'En lecture':'En pause';
+ if(duration)duration.textContent='NewPipe';
+ if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
+};
 window.onNativeNewPipeStatus=function(message){
  const el=document.getElementById('newPipeHomeStatus'); if(el)el.textContent=message;
 };
