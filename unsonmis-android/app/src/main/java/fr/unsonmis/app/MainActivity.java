@@ -52,12 +52,17 @@ public final class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                syncNativePlayerToWeb();
+            }
+        });
         web.addJavascriptInterface(new NewPipeBridge(), "UNSONMISNewPipe");
         setContentView(web);
         web.clearCache(true);
         web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
-        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-2");
+        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-3");
 
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
@@ -69,7 +74,13 @@ public final class MainActivity extends Activity {
                         runOnUiThread(() -> sendStatus("Erreur audio : " + safeMessage(error)));
                     }
                     @Override public void onIsPlayingChanged(boolean playing) {
-                        if (playing) runOnUiThread(() -> sendStatus("Lecture en cours dans UNSONMIS."));
+                        runOnUiThread(() -> {
+                            if (playing) sendStatus("Lecture en cours dans UNSONMIS.");
+                            syncNativePlayerToWeb();
+                        });
+                    }
+                    @Override public void onMediaItemTransition(MediaItem item, int reason) {
+                        runOnUiThread(() -> syncNativePlayerToWeb());
                     }
                 });
                 if (pendingMediaItem != null) {
@@ -134,6 +145,18 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface public void pause() { runOnUiThread(() -> { if (controller != null) controller.pause(); }); }
         @JavascriptInterface public void resume() { runOnUiThread(() -> { if (controller != null) controller.play(); }); }
+    }
+
+
+    private void syncNativePlayerToWeb() {
+        if (web == null || controller == null || controller.getCurrentMediaItem() == null) return;
+        MediaMetadata metadata = controller.getCurrentMediaItem().mediaMetadata;
+        String title = metadata.title == null ? "Musique NewPipe" : metadata.title.toString();
+        String artist = metadata.artist == null ? "Artiste inconnu" : metadata.artist.toString();
+        boolean playing = controller.isPlaying();
+        String js = "window.onNativeTrackState && window.onNativeTrackState("
+            + JSONObject.quote(title) + "," + JSONObject.quote(artist) + "," + playing + ")";
+        web.evaluateJavascript(js, null);
     }
 
     private void startPlayback(MediaItem item) {
