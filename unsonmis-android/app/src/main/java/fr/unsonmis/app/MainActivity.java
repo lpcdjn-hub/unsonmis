@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -47,12 +48,32 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.BLACK);
         NewPipe.init(new ExtractorDownloader());
         buildScreen();
+        handleSearchIntent(getIntent());
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
         controllerFuture.addListener(() -> {
             try { controller = controllerFuture.get(); }
             catch (Exception e) { showStatus("Le lecteur n'a pas pu démarrer."); }
         }, Runnable::run);
+    }
+
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleSearchIntent(intent);
+    }
+
+    private void handleSearchIntent(android.content.Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        Uri data = intent.getData();
+        if ("unsonmis".equals(data.getScheme()) && "search".equals(data.getHost())) {
+            String query = data.getQueryParameter("q");
+            if (query != null && !query.trim().isEmpty()) {
+                search.setText(query.trim());
+                search.setSelection(search.length());
+                search();
+            }
+        }
     }
 
     private void buildScreen() {
