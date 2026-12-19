@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
         handleSearchIntent(getIntent());
     }
 
-    private final class NewPipeBridge {
+    public final class NewPipeBridge {
         @JavascriptInterface public void search(String query) {
             final String q = query == null ? "" : query.trim();
             if (q.isEmpty()) { sendStatus("Entre un artiste ou un titre."); return; }
