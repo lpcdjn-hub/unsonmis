@@ -57,12 +57,21 @@ public final class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 syncNativePlayerToWeb();
             }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("unsonmis".equals(uri.getScheme()) && "search".equals(uri.getHost())) {
+                    String query = uri.getQueryParameter("q");
+                    if (query != null && !query.trim().isEmpty()) new NewPipeBridge().search(query);
+                    return true;
+                }
+                return false;
+            }
         });
         web.addJavascriptInterface(new NewPipeBridge(), "UNSONMISNewPipe");
         setContentView(web);
         web.clearCache(true);
         web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
-        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-3");
+        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-4");
 
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
