@@ -3124,7 +3124,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
    const results=document.getElementById('newPipeHomeResults');
    if(results)results.innerHTML='';
    if(window.UNSONMISNewPipe){window.UNSONMISNewPipe.search(query);}
-   else {status.textContent='La recherche NewPipe intégrée est disponible dans l’application Android UNSONMIS mise à jour.';}
+   else {status.textContent='Ouverture de la recherche dans UNSONMIS…'; window.location.href='unsonmis://search?q='+encodeURIComponent(query);}
  });
 })();
 </script>
