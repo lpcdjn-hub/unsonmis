@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.MediaFormat;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.search.SearchInfo;
@@ -80,7 +81,7 @@ public final class MainActivity extends Activity {
                 controller = controllerFuture.get();
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(PlaybackException error) {
-                        runOnUiThread(() -> sendStatus("Erreur audio : " + safeMessage(error)));
+                        runOnUiThread(() -> sendStatus("Erreur audio (" + error.errorCodeName + ") : " + safeMessage(error)));
                     }
                     @Override public void onIsPlayingChanged(boolean playing) {
                         runOnUiThread(() -> {
@@ -136,17 +137,39 @@ public final class MainActivity extends Activity {
                     StreamInfo info = StreamInfo.getInfo(url);
                     List<AudioStream> streams = info.getAudioStreams();
                     if (streams == null || streams.isEmpty()) throw new IllegalStateException("Aucun flux audio disponible.");
-                    AudioStream best = streams.get(0);
-                    for (AudioStream candidate : streams) if (candidate.getAverageBitrate() > best.getAverageBitrate()) best = candidate;
+                    // Prefer M4A/AAC: it is supported by virtually all Android devices.
+                    // Fall back to the highest-bitrate stream when AAC is unavailable.
+                    AudioStream best = null;
+                    for (AudioStream candidate : streams) {
+                        if (candidate.getFormat() == MediaFormat.M4A) {
+                            best = candidate;
+                            break;
+                        }
+                    }
+                    if (best == null) {
+                        best = streams.get(0);
+                        for (AudioStream candidate : streams) {
+                            if (candidate.getAverageBitrate() > best.getAverageBitrate()) best = candidate;
+                        }
+                    }
                     Uri uri = Uri.parse(best.getContent());
                     String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
                     MediaItem.Builder builder = new MediaItem.Builder().setUri(uri)
                         .setMediaMetadata(new MediaMetadata.Builder().setTitle(title).setArtist(artist).build());
-                    if (path.endsWith(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+                    if (path.endsWith(".m3u8")) {
+                        builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+                    } else if (best.getFormat() != null && best.getFormat().getMimeType() != null) {
+                        builder.setMimeType(best.getFormat().getMimeType());
+                    }
                     MediaItem item = builder.build();
+                    final String selectedFormat = best.getFormat() == null ? "format inconnu" : best.getFormat().getMimeType();
+                    final int selectedBitrate = best.getAverageBitrate();
                     runOnUiThread(() -> {
-                        if (controller == null) { pendingMediaItem = item; sendStatus("Le lecteur se connecte…"); }
-                        else startPlayback(item);
+                        if (controller == null) { pendingMediaItem = item; sendStatus("Lecteur en connexion · " + selectedFormat); }
+                        else {
+                            sendStatus("Flux audio obtenu · " + selectedFormat + (selectedBitrate > 0 ? " · " + selectedBitrate + " kbit/s" : ""));
+                            startPlayback(item);
+                        }
                     });
                 } catch (Exception e) { sendStatus("Lecture impossible : " + safeMessage(e)); }
             });
