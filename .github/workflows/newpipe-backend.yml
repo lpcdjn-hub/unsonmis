@@ -1,0 +1,23 @@
+name: NewPipe backend build
+on:
+  push:
+    paths:
+      - 'unsonmis/newpipe-service/**'
+      - '.github/workflows/newpipe-backend.yml'
+  pull_request:
+    paths:
+      - 'unsonmis/newpipe-service/**'
+      - '.github/workflows/newpipe-backend.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build backend
+        working-directory: unsonmis/newpipe-service
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
