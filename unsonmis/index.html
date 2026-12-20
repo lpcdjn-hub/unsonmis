@@ -2621,6 +2621,15 @@ playPauseButton.onclick = async () => {
 };
 
 document.getElementById("nextBtn").onclick = () => {
+  if (window.unsonmisNativeTrackActive && window.UNSONMISNewPipe && window.unsonmisNativeResults && window.unsonmisNativeResults.length) {
+    const list = window.unsonmisNativeResults;
+    const index = window.unsonmisNativeIndex < 0 ? 0 : (window.unsonmisNativeIndex + 1) % list.length;
+    window.unsonmisNativeIndex = index;
+    const item = list[index];
+    window.unsonmisNativeTrackPaused = false;
+    window.UNSONMISNewPipe.play(item.url, item.title, item.artist);
+    return;
+  }
   if (currentQueue.length === 0) return;
   if (isShuffle) {
     currentIndex = Math.floor(Math.random() * currentQueue.length);
@@ -2631,6 +2640,15 @@ document.getElementById("nextBtn").onclick = () => {
 };
 
 document.getElementById("prevBtn").onclick = () => {
+  if (window.unsonmisNativeTrackActive && window.UNSONMISNewPipe && window.unsonmisNativeResults && window.unsonmisNativeResults.length) {
+    const list = window.unsonmisNativeResults;
+    const index = window.unsonmisNativeIndex <= 0 ? list.length - 1 : window.unsonmisNativeIndex - 1;
+    window.unsonmisNativeIndex = index;
+    const item = list[index];
+    window.unsonmisNativeTrackPaused = false;
+    window.UNSONMISNewPipe.play(item.url, item.title, item.artist);
+    return;
+  }
   if (currentQueue.length === 0) return;
   currentIndex = (currentIndex - 1 + currentQueue.length) % currentQueue.length;
   playFromQueue(currentQueue, currentIndex);
@@ -2674,6 +2692,10 @@ audio.addEventListener("timeupdate", () => {
 });
 
 document.getElementById("seekBar").addEventListener("input", (e) => {
+  if (window.unsonmisNativeTrackActive && window.UNSONMISNewPipe) {
+    window.UNSONMISNewPipe.seekToPercent(Math.round(Number(e.target.value)));
+    return;
+  }
   if (!isLiveStream && audio.duration) {
     audio.currentTime = (e.target.value / 100) * audio.duration;
   }
@@ -3254,7 +3276,17 @@ window.onNativeTrackState=function(titleText,artistText,playing){
  if(play)play.textContent=playing?'Ⅱ':'▶';
  if(current)current.textContent=playing?'En lecture':'En pause';
  if(duration)duration.textContent='NewPipe';
- if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
+ if(seek){seek.value=0;seek.disabled=false;seek.title='Déplacer pour avancer ou reculer';}
+};
+window.onNativeProgress=function(positionMs,durationMs){
+ const seek=document.getElementById('seekBar');
+ const current=document.getElementById('currentTime');
+ const duration=document.getElementById('durationTime');
+ if(!seek||!Number.isFinite(durationMs)||durationMs<=0)return;
+ seek.disabled=false;
+ seek.value=Math.max(0,Math.min(100,(positionMs/durationMs)*100));
+ if(current)current.textContent=fmtTime(positionMs/1000);
+ if(duration)duration.textContent=fmtTime(durationMs/1000);
 };
 window.onNativeNewPipeStatus=function(message){
  const el=document.getElementById('newPipeHomeStatus'); if(el)el.textContent=message;
@@ -3265,6 +3297,8 @@ window.onNativeNewPipeResults=function(payload){
  host.innerHTML='';
  host.style.removeProperty('display');
  host.style.display='flex';
+ window.unsonmisNativeResults=items;
+ window.unsonmisNativeIndex=-1;
  if(!items.length){
   host.innerHTML='<div style="padding:12px;color:#bbb;text-align:center">Aucun résultat exploitable. Essaie un autre titre.</div>';
   return;
@@ -3281,6 +3315,7 @@ window.onNativeNewPipeResults=function(payload){
   button.appendChild(titleLine);
   button.appendChild(artistLine);
   button.addEventListener('click',function(){
+   window.unsonmisNativeIndex=items.indexOf(item);
    const title=document.getElementById('npTitle');
    const artist=document.getElementById('npArtist');
    const play=document.getElementById('playPauseBtn');
@@ -3301,7 +3336,7 @@ window.onNativeNewPipeResults=function(payload){
     if(play)play.textContent='Ⅱ';
     if(current)current.textContent='En lecture';
     if(duration)duration.textContent='NewPipe';
-    if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
+    if(seek){seek.value=0;seek.disabled=false;seek.title='Déplacer pour avancer ou reculer';}
    }
    paintNativePlayer();
    const mini=document.getElementById('newPipeMiniPlayer');
@@ -6582,68 +6617,10 @@ window.onNativeTrackState=function(titleText,artistText,playing){
  if(play)play.textContent=playing?'Ⅱ':'▶';
  if(current)current.textContent=playing?'En lecture':'En pause';
  if(duration)duration.textContent='NewPipe';
- if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
+ if(seek){seek.value=0;seek.disabled=false;seek.title='Déplacer pour avancer ou reculer';}
 };
 window.onNativeNewPipeStatus=function(message){
  const el=document.getElementById('newPipeHomeStatus'); if(el)el.textContent=message;
 };
-window.onNativeNewPipeResults=function(payload){
- const host=document.getElementById('newPipeHomeResults'); if(!host)return;
- let items=[]; try{items=JSON.parse(payload);}catch(e){}
- host.innerHTML='';
- items.forEach(function(item){
-  const button=document.createElement('button'); button.type='button';
-  button.style.cssText='display:block;width:100%;text-align:left;white-space:pre-line;background:#202024;color:#fff;border:0;border-radius:8px;padding:13px;margin:6px 0;font-weight:600';
-  button.textContent=item.title+'\\n'+item.artist+'  ·  ▶ ÉCOUTER';
-  button.addEventListener('click',function(){
-   const title=document.getElementById('npTitle');
-   const artist=document.getElementById('npArtist');
-   const play=document.getElementById('playPauseBtn');
-   const seek=document.getElementById('seekBar');
-   const current=document.getElementById('currentTime');
-   const duration=document.getElementById('durationTime');
-   document.body.classList.remove('focus-mode');
-   const playerBar=document.querySelector('.player-bar');
-   if(playerBar){playerBar.style.setProperty('display','block','important');playerBar.style.setProperty('visibility','visible','important');playerBar.style.setProperty('opacity','1','important');playerBar.style.setProperty('z-index','9999','important');}
-   document.body.style.setProperty('padding-bottom','190px','important');
-   window.unsonmisNativeTrackActive=true;
-   window.unsonmisNativeTrackTitle=item.title;
-   window.unsonmisNativeTrackArtist=item.artist;
-   window.unsonmisNativeTrackPaused=false;
-   function paintNativePlayer(){
-    if(title)title.textContent=item.title;
-    if(artist)artist.textContent=(item.artist||'Artiste inconnu')+' · NewPipe';
-    if(play)play.textContent='Ⅱ';
-    if(current)current.textContent='En lecture';
-    if(duration)duration.textContent='NewPipe';
-    if(seek){seek.value=0;seek.disabled=true;seek.title='Progression gérée par NewPipe';}
-   }
-   paintNativePlayer();
-   const mini=document.getElementById('newPipeMiniPlayer');
-   if(mini)mini.style.display='none';
-   const status=document.getElementById('newPipeHomeStatus');
-   if(status)status.textContent='▶ '+item.title+' — lecture dans le lecteur principal.';
-   // Le lecteur fixe principal est l'unique interface de lecture NewPipe.
-   if(playerBar){
-    playerBar.style.setProperty('display','block','important');
-    playerBar.style.setProperty('visibility','visible','important');
-    playerBar.style.setProperty('opacity','1','important');
-    playerBar.style.setProperty('position','fixed','important');
-    playerBar.style.setProperty('left','0','important');
-    playerBar.style.setProperty('right','0','important');
-    playerBar.style.setProperty('bottom','0','important');
-    playerBar.style.setProperty('z-index','2147483000','important');
-   }
-   document.body.style.setProperty('padding-bottom','210px','important');
-   // Masque la liste après sélection : elle ne doit pas devenir un second écran/lecteur.
-   const results=document.getElementById('newPipeHomeResults');
-   if(results)results.style.display='none';
-   if(window.UNSONMISNewPipe)window.UNSONMISNewPipe.play(item.url,item.title,item.artist);
-   // Réapplique les métadonnées après les événements de la page.
-   [150,500,1200].forEach(delay=>setTimeout(paintNativePlayer,delay));
-   setTimeout(()=>{if(playerBar)window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});},250);
-  });
-  host.appendChild(button);
- });
-};</script>\n</body>
+\n</body>
 </html>
