@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     private volatile String activeTrackArtist;
     private volatile int playbackRequestId = 0;
     private int retryCount = 0;
+    private volatile boolean playbackIntended = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -93,9 +94,18 @@ public final class MainActivity extends Activity {
                     @Override public void onPlayerError(PlaybackException error) {
                         android.util.Log.e("UNSONMIS-PLAYER", "Media3 playback failure", error);
                         runOnUiThread(() -> {
-                            sendStatus("Erreur audio (" + PlaybackException.getErrorCodeName(error.errorCode) + ") : " + describePlaybackError(error) + " · tentative de reprise…");
-                            retryCurrentTrack();
+                            sendStatus("Coupure audio (" + PlaybackException.getErrorCodeName(error.errorCode) + ") · reconnexion automatique…");
+                            if (playbackIntended) retryCurrentTrack();
                         });
+                    }
+                    @Override public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                        android.util.Log.i("UNSONMIS-PLAYER", "playWhenReady=" + playWhenReady + ", reason=" + reason);
+                        if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                            playbackIntended = playWhenReady;
+                        }
+                        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) {
+                            playbackIntended = false;
+                        }
                     }
                     @Override public void onPlaybackStateChanged(int state) {
                         if (state == Player.STATE_BUFFERING) {
@@ -158,11 +168,18 @@ public final class MainActivity extends Activity {
             activeTrackArtist = artist;
             playbackRequestId++;
             retryCount = 0;
+            playbackIntended = true;
             resolveAndStart(url, title, artist, playbackRequestId, false);
         }
 
-        @JavascriptInterface public void pause() { runOnUiThread(() -> { if (controller != null) controller.pause(); }); }
-        @JavascriptInterface public void resume() { runOnUiThread(() -> { if (controller != null) controller.play(); }); }
+        @JavascriptInterface public void pause() {
+            playbackIntended = false;
+            runOnUiThread(() -> { if (controller != null) controller.pause(); });
+        }
+        @JavascriptInterface public void resume() {
+            playbackIntended = true;
+            runOnUiThread(() -> { if (controller != null) controller.play(); });
+        }
     }
 
 
@@ -236,26 +253,29 @@ public final class MainActivity extends Activity {
 
     private void retryCurrentTrack() {
         if (activeSourceUrl == null || activeSourceUrl.trim().isEmpty()) return;
-        if (retryCount >= 2) {
-            sendStatus("Le flux reste indisponible après 2 tentatives. Relance le morceau.");
+        if (!playbackIntended) return;
+        if (retryCount >= 5) {
+            sendStatus("Le flux est toujours indisponible après 5 reconnexions. Vérifie le réseau puis relance le morceau.");
             return;
         }
         retryCount++;
+        final int attempt = retryCount;
         final int requestId = playbackRequestId;
         final String sourceUrl = activeSourceUrl;
         final String title = activeTrackTitle == null ? "Musique NewPipe" : activeTrackTitle;
         final String artist = activeTrackArtist == null ? "Artiste inconnu" : activeTrackArtist;
-        sendStatus("Flux interrompu · nouvelle tentative " + retryCount + "/2…");
+        sendStatus("Flux interrompu · reconnexion " + attempt + "/5…");
         worker.execute(() -> {
-            try { Thread.sleep(900L * retryCount); } catch (InterruptedException interrupted) {
+            long delayMs = Math.min(12000L, 1500L * (1L << (attempt - 1)));
+            try { Thread.sleep(delayMs); } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             }
-            if (requestId == playbackRequestId) {
+            if (requestId == playbackRequestId && playbackIntended) {
                 try {
                     MediaItem item = resolveAudioMediaItem(sourceUrl, title, artist);
                     runOnUiThread(() -> {
-                        if (requestId != playbackRequestId || controller == null) return;
+                        if (requestId != playbackRequestId || controller == null || !playbackIntended) return;
                         controller.setMediaItem(item);
                         controller.prepare();
                         controller.play();
@@ -269,6 +289,7 @@ public final class MainActivity extends Activity {
     }
 
     private void startPlayback(MediaItem item) {
+        playbackIntended = true;
         if (controller == null) { pendingMediaItem = item; return; }
         controller.setMediaItem(item);
         controller.prepare();
