@@ -39,10 +39,12 @@ jobs:
           with open("unsonmis-android/release.jks", "wb") as f:
               f.write(base64.b64decode(data["keystore_base64"]))
           with open("unsonmis-android/signing.properties", "w") as f:
-              f.write("storeFile=release.jks\\n")
-              f.write("storePassword=" + data["store_password"] + "\\n")
-              f.write("keyAlias=" + data["key_alias"] + "\\n")
-              f.write("keyPassword=" + data["key_password"] + "\\n")
+              f.write("\n".join([
+                  "storeFile=release.jks",
+                  "storePassword=" + data["store_password"],
+                  "keyAlias=" + data["key_alias"],
+                  "keyPassword=" + data["key_password"],
+              ]) + "\n")
           PY
       - name: Build signed release APK
         run: gradle --no-daemon -p unsonmis-android :app:assembleRelease
