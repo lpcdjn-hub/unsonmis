@@ -553,6 +553,22 @@ header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Recherche NewPipe intégrée à l'accueil de l'application Android */
+.newpipe-home{max-width:900px;margin:14px auto;padding:14px;background:#101010;border:1px solid #a52b2b;border-radius:14px}
+.newpipe-home h2{color:#f2b705;font:italic 800 1.15rem Georgia,serif;text-align:center;margin:0 0 10px}
+.newpipe-home form{display:flex;gap:8px}
+.newpipe-home input{min-width:0;flex:1;background:#080808;color:#fff;border:1px solid #555;border-radius:9px;padding:12px;font-size:1rem}
+.newpipe-home button{background:#e11b1b;color:white;border:0;border-radius:9px;padding:0 18px;font-size:1rem;font-weight:800}
+.newpipe-home .np-status{color:#bbb;text-align:center;font-size:.82rem;margin:9px 0 0;min-height:1.2em}
+.newpipe-results{display:grid;gap:8px;margin-top:12px}
+.newpipe-result{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#191919;color:#fff;border:1px solid #3c3c3c;border-radius:9px;padding:11px}
+.newpipe-result .np-play-icon{color:#f2b705;font-size:1.25rem}
+.newpipe-result .np-result-meta{min-width:0;flex:1}
+.newpipe-result strong,.newpipe-result small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.newpipe-result small{color:#aaa;margin-top:3px}
+@media(max-width:600px){.newpipe-home{margin:12px;padding:12px}.newpipe-home form{gap:6px}.newpipe-home button{padding:0 14px}}
+
 </style>
 </head>
 <body>
@@ -567,6 +583,17 @@ header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
     <button class="action-pill" id="installPwaBtn">📲 Installer l'appli (PWA)</button>
   </div>
 </header>
+
+<section class="newpipe-home" aria-label="Recherche musicale NewPipe">
+  <h2>🎧 Recherche musicale NewPipe</h2>
+  <form id="newPipeHomeSearch">
+    <input id="newPipeHomeQuery" type="search" placeholder="Nom d'artiste ou de morceau…" autocomplete="off" required>
+    <button type="submit" aria-label="Rechercher">⌕</button>
+  </form>
+  <p class="np-status" id="newPipeHomeStatus" aria-live="polite">Recherche et lecture directement dans UNSONMIS.</p>
+  <div class="newpipe-results" id="newPipeHomeResults"></div>
+</section>
+
 <nav class="app-project-links" aria-label="Découvrir les autres applications">
   <strong>🌍 DÉCOUVRIR AUSSI NOS AUTRES APPLICATIONS</strong>
   <div class="app-project-link-list">
@@ -712,6 +739,56 @@ header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
 <audio id="audioEl" crossorigin="anonymous"></audio>
 
 <script>
+
+/* Pont NewPipe Android : les résultats et la lecture restent dans UNSONMIS. */
+window.onNativeNewPipeStatus = function(message) {
+  const node=document.getElementById("newPipeHomeStatus");
+  if(node) node.textContent=String(message || "");
+};
+window.onNativeNewPipeResults = function(payload) {
+  const list=document.getElementById("newPipeHomeResults");
+  if(!list) return;
+  list.innerHTML="";
+  let rows=[];
+  try { rows=typeof payload==="string" ? JSON.parse(payload) : payload; } catch(e) { rows=[]; }
+  if(!Array.isArray(rows) || !rows.length) {
+    window.onNativeNewPipeStatus("Aucun résultat trouvé. Essaie un autre titre ou artiste.");
+    return;
+  }
+  window.onNativeNewPipeStatus(rows.length+" résultat(s) · touche un titre pour écouter");
+  rows.forEach(track=>{
+    const button=document.createElement("button");
+    button.type="button"; button.className="newpipe-result";
+    const icon=document.createElement("span"); icon.className="np-play-icon"; icon.textContent="▶";
+    const meta=document.createElement("span"); meta.className="np-result-meta";
+    const title=document.createElement("strong"); title.textContent=track.title || "Morceau sans titre";
+    const artist=document.createElement("small"); artist.textContent=track.artist || "Artiste inconnu";
+    meta.append(title,artist); button.append(icon,meta);
+    button.addEventListener("click",()=>{
+      if(window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.play==="function") {
+        window.onNativeNewPipeStatus("Préparation de la lecture dans UNSONMIS…");
+        window.UNSONMISNewPipe.play(String(track.url||""),String(track.title||"Musique NewPipe"),String(track.artist||""));
+      } else {
+        window.onNativeNewPipeStatus("La lecture NewPipe est disponible dans l'application Android UNSONMIS.");
+      }
+    });
+    list.appendChild(button);
+  });
+};
+const newPipeForm=document.getElementById("newPipeHomeSearch");
+if(newPipeForm) newPipeForm.addEventListener("submit",event=>{
+  event.preventDefault();
+  const query=document.getElementById("newPipeHomeQuery").value.trim();
+  if(!query) return;
+  if(window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.search==="function") {
+    document.getElementById("newPipeHomeResults").innerHTML="";
+    window.onNativeNewPipeStatus("Recherche NewPipe en cours…");
+    window.UNSONMISNewPipe.search(query);
+  } else {
+    window.onNativeNewPipeStatus("Ouvre l'application Android UNSONMIS pour utiliser NewPipe.");
+  }
+});
+
 // --- PWA INSTALL SUPPORT ---
 // A real installable/offline PWA also needs a hosted manifest and service worker.
 // This standalone HTML file cannot register a service worker from a file:// URL.
