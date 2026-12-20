@@ -38,6 +38,8 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService searchWorker = Executors.newFixedThreadPool(2);
+    private volatile int searchRequestId = 0;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable progressSync = new Runnable() {
         @Override public void run() {
@@ -149,8 +151,15 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void search(String query) {
             final String q = query == null ? "" : query.trim();
             if (q.isEmpty()) { sendStatus("Entre un artiste ou un titre."); return; }
+            final int requestId = ++searchRequestId;
             sendStatus("Recherche NewPipe en cours…");
-            worker.execute(() -> {
+            final Runnable timeout = () -> {
+                if (requestId == searchRequestId) {
+                    sendStatus("La recherche prend trop de temps. Vérifie la connexion puis réessaie.");
+                }
+            };
+            mainHandler.postDelayed(timeout, 20000);
+            searchWorker.execute(() -> {
                 try {
                     StreamingService service = NewPipe.getService("YouTube");
                     SearchInfo info = SearchInfo.getInfo(service, service.getSearchQHFactory().fromQuery(q));
@@ -166,10 +175,19 @@ public final class MainActivity extends Activity {
                     }
                     final String payload = array.toString();
                     runOnUiThread(() -> {
+                        if (requestId != searchRequestId) return;
+                        mainHandler.removeCallbacks(timeout);
                         if (web != null) web.evaluateJavascript("window.onNativeNewPipeResults && window.onNativeNewPipeResults(" + JSONObject.quote(payload) + ")", null);
                         sendStatus(array.length() + " résultats trouvés · touche un titre pour écouter");
                     });
-                } catch (Exception e) { sendStatus("Recherche indisponible : " + safeMessage(e)); }
+                } catch (Exception e) {
+                    runOnUiThread(() -> {
+                        if (requestId != searchRequestId) return;
+                        mainHandler.removeCallbacks(timeout);
+                        if (web != null) web.evaluateJavascript("window.onNativeNewPipeResults && window.onNativeNewPipeResults([])", null);
+                        sendStatus("Recherche indisponible : " + safeMessage(e));
+                    });
+                }
             });
         }
 
@@ -378,6 +396,7 @@ public final class MainActivity extends Activity {
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         if (web != null) { web.removeJavascriptInterface("UNSONMISNewPipe"); web.destroy(); web = null; }
         worker.shutdownNow();
+        searchWorker.shutdownNow();
         super.onDestroy();
     }
 }
