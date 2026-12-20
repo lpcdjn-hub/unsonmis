@@ -2,6 +2,8 @@ package fr.unsonmis.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.net.Uri;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -36,6 +38,13 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable progressSync = new Runnable() {
+        @Override public void run() {
+            syncNativeProgressToWeb();
+            mainHandler.postDelayed(this, 500);
+        }
+    };
     private WebView web;
     private MediaController controller;
     private MediaItem pendingMediaItem;
@@ -90,6 +99,8 @@ public final class MainActivity extends Activity {
         controllerFuture.addListener(() -> {
             try {
                 controller = controllerFuture.get();
+                mainHandler.removeCallbacks(progressSync);
+                mainHandler.post(progressSync);
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(PlaybackException error) {
                         android.util.Log.e("UNSONMIS-PLAYER", "Media3 playback failure", error);
@@ -180,6 +191,16 @@ public final class MainActivity extends Activity {
             playbackIntended = true;
             runOnUiThread(() -> { if (controller != null) controller.play(); });
         }
+
+        @JavascriptInterface public void seekToPercent(int percent) {
+            runOnUiThread(() -> {
+                if (controller == null) return;
+                long duration = controller.getDuration();
+                if (duration <= 0) return;
+                int safePercent = Math.max(0, Math.min(100, percent));
+                controller.seekTo((duration * safePercent) / 100L);
+            });
+        }
     }
 
 
@@ -188,9 +209,18 @@ public final class MainActivity extends Activity {
         MediaMetadata metadata = controller.getCurrentMediaItem().mediaMetadata;
         String title = metadata.title == null ? "Musique NewPipe" : metadata.title.toString();
         String artist = metadata.artist == null ? "Artiste inconnu" : metadata.artist.toString();
-        boolean playing = controller.isPlaying();
+        boolean playing = controller.getPlayWhenReady();
         String js = "window.onNativeTrackState && window.onNativeTrackState("
             + JSONObject.quote(title) + "," + JSONObject.quote(artist) + "," + playing + ")";
+        web.evaluateJavascript(js, null);
+    }
+
+    private void syncNativeProgressToWeb() {
+        if (web == null || controller == null || controller.getCurrentMediaItem() == null) return;
+        long duration = controller.getDuration();
+        if (duration <= 0) return;
+        long position = Math.max(0L, controller.getCurrentPosition());
+        String js = "window.onNativeProgress && window.onNativeProgress(" + position + "," + duration + ")";
         web.evaluateJavascript(js, null);
     }
 
@@ -344,6 +374,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        mainHandler.removeCallbacks(progressSync);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         if (web != null) { web.removeJavascriptInterface("UNSONMISNewPipe"); web.destroy(); web = null; }
         worker.shutdownNow();
