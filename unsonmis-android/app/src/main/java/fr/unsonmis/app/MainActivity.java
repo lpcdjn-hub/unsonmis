@@ -93,7 +93,7 @@ public final class MainActivity extends Activity {
                     @Override public void onPlayerError(PlaybackException error) {
                         android.util.Log.e("UNSONMIS-PLAYER", "Media3 playback failure", error);
                         runOnUiThread(() -> {
-                            sendStatus("Erreur audio (" + error.errorCodeName + ") : " + describePlaybackError(error) + " · tentative de reprise…");
+                            sendStatus("Erreur audio (" + PlaybackException.getErrorCodeName(error.errorCode) + ") : " + describePlaybackError(error) + " · tentative de reprise…");
                             retryCurrentTrack();
                         });
                     }
