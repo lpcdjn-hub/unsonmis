@@ -35,11 +35,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService searchWorker = Executors.newFixedThreadPool(2);
     private volatile int searchRequestId = 0;
+    private volatile Future<?> activeSearchTask;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable progressSync = new Runnable() {
         @Override public void run() {
@@ -71,6 +73,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(android.graphics.Color.BLACK);
         getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         NewPipe.init(new ExtractorDownloader());
 
         web = new WebView(this);
@@ -164,13 +167,20 @@ public final class MainActivity extends Activity {
             if (q.isEmpty()) { sendStatus("Entre un artiste ou un titre."); return; }
             final int requestId = ++searchRequestId;
             sendStatus("Recherche NewPipe en cours…");
+            Future<?> previousTask = activeSearchTask;
+            if (previousTask != null) previousTask.cancel(true);
             final Runnable timeout = () -> {
                 if (requestId == searchRequestId) {
-                    sendStatus("La recherche prend trop de temps. Vérifie la connexion puis réessaie.");
+                    searchRequestId++;
+                    Future<?> task = activeSearchTask;
+                    if (task != null) task.cancel(true);
+                    if (web != null) web.evaluateJavascript(
+                        "window.onNativeNewPipeResults && window.onNativeNewPipeResults([])", null);
+                    sendStatus("Recherche expirée. Réessaie avec un titre plus court ou vérifie la connexion.");
                 }
             };
-            mainHandler.postDelayed(timeout, 20000);
-            searchWorker.execute(() -> {
+            mainHandler.postDelayed(timeout, 30000);
+            activeSearchTask = searchWorker.submit(() -> {
                 try {
                     StreamingService service = NewPipe.getService("YouTube");
                     SearchInfo info = SearchInfo.getInfo(service, service.getSearchQHFactory().fromQuery(q));
