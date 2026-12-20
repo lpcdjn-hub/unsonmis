@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Télécharge et installe UNSONMIS sur Android. Écoute et recherche ta musique dans l'application.">
+  <title>Installer UNSONMIS</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#32100f 0,#111 42%,#050505 100%);color:#fff;font-family:Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+    main{width:min(100%,520px);border:1px solid #6f2525;border-radius:24px;background:rgba(13,13,13,.94);padding:30px 24px;box-shadow:0 20px 70px #0009;text-align:center}
+    .logo{font-size:clamp(34px,9vw,54px);font-weight:900;letter-spacing:-2px;margin:2px 0 4px}
+    .logo span{color:#f21d16}
+    .disc{display:inline-flex;align-items:center;justify-content:center;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle,#ffd34d 0 12%,#e62913 14% 48%,#8d100d 51% 65%,#f4a51c 68% 74%,#210806 77%);box-shadow:0 0 28px #e3291855;font-size:0;margin:8px}
+    h1{font-size:26px;margin:12px 0 8px}
+    .tag{color:#f4d34f;font-weight:700;margin:0 0 22px}
+    p{color:#d2d2d2;line-height:1.55}
+    .download{display:block;text-decoration:none;background:#ed211b;color:#fff;font-size:19px;font-weight:900;padding:17px 18px;border-radius:14px;margin:24px 0 12px;box-shadow:0 7px 22px #ed211b40}
+    .download:active{transform:scale(.99)}
+    .version{font-size:13px;color:#aaa;margin:0 0 24px}
+    ol{text-align:left;padding-left:23px;color:#eee;line-height:1.6}
+    li{padding:5px 0}
+    .note{font-size:13px;background:#201b13;border:1px solid #72541d;border-radius:12px;padding:12px;color:#f3dda2;text-align:left;margin-top:18px}
+    .share{margin-top:16px;background:transparent;color:#fff;border:1px solid #777;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px}
+    footer{font-size:12px;color:#777;margin-top:24px}
+  </style>
+</head>
+<body>
+<main>
+  <div class="disc" aria-hidden="true"></div>
+  <div class="logo">UN<span>SON</span>MIS</div>
+  <p class="tag">On n'arrête pas un peuple qui danse</p>
+  <h1>Installer l'application Android</h1>
+  <p>Télécharge UNSONMIS sur ton téléphone Android pour profiter de la recherche musicale NewPipe et du lecteur intégré.</p>
+  <a class="download" href="https://github.com/lpcdjn-hub/unsonmis/releases/download/v1.1.0/app-debug.apk">⬇ TÉLÉCHARGER UNSONMIS</a>
+  <p class="version">Version Android 1.1.0 · Fichier APK · Gratuit</p>
+  <ol>
+    <li>Appuie sur le bouton rouge pour télécharger le fichier APK.</li>
+    <li>Ouvre le fichier téléchargé depuis les notifications ou le dossier « Téléchargements ».</li>
+    <li>Si Android le demande, autorise temporairement ton navigateur à installer des applications.</li>
+    <li>Appuie sur « Installer », puis ouvre UNSONMIS.</li>
+  </ol>
+  <div class="note"><strong>Important :</strong> ouvrir cette page ne suffit pas. Il faut télécharger puis installer le fichier APK. Cette version est destinée aux téléphones Android.</div>
+  <button class="share" id="share" type="button">↗ Partager la page d'installation</button>
+  <footer>UNSONMIS · Une création de Lauris Coucaud · Fondateur</footer>
+</main>
+<script>
+document.getElementById('share').addEventListener('click',async function(){
+  const data={title:'Installer UNSONMIS',text:'Télécharge et installe gratuitement UNSONMIS sur Android.',url:location.href};
+  try{if(navigator.share){await navigator.share(data)}else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);this.textContent='Lien copié !'}else{prompt('Copie ce lien :',location.href)}}catch(e){}
+});
+</script>
+</body>
+</html>
