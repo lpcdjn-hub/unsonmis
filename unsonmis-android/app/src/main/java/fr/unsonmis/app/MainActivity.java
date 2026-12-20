@@ -136,6 +136,7 @@ public final class MainActivity extends Activity {
                         if (state == Player.STATE_BUFFERING) {
                             runOnUiThread(() -> sendStatus("Reconnexion au flux audio…"));
                         } else if (state == Player.STATE_READY && controller != null && controller.getPlayWhenReady()) {
+                            retryCount = 0;
                             runOnUiThread(() -> sendStatus("Lecture en cours dans UNSONMIS."));
                         } else if (state == Player.STATE_ENDED && playbackIntended) {
                             runOnUiThread(() -> playNextNativeTrack(false));
