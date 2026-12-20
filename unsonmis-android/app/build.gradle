@@ -11,11 +11,11 @@ android {
     compileSdk 35
     defaultConfig {
         // Separate package avoids signature conflicts with the earlier test builds.
-        applicationId 'fr.unsonmis.app.player'
+        applicationId 'fr.unsonmis.app.player.v110'
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName '1.0.9'
+        versionCode 11
+        versionName '1.1.0'
     }
     signingConfigs {
         release {
