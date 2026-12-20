@@ -40,6 +40,11 @@ public final class MainActivity extends Activity {
     private MediaController controller;
     private MediaItem pendingMediaItem;
     private ListenableFuture<MediaController> controllerFuture;
+    private volatile String activeSourceUrl;
+    private volatile String activeTrackTitle;
+    private volatile String activeTrackArtist;
+    private volatile int playbackRequestId = 0;
+    private int retryCount = 0;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,7 +82,7 @@ public final class MainActivity extends Activity {
         setContentView(web);
         web.clearCache(true);
         web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
-        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261219-7");
+        web.loadUrl("https://lpcdjn-hub.github.io/unsonmis/?appbuild=20261220-8");
 
         SessionToken token = new SessionToken(this, new android.content.ComponentName(this, PlaybackService.class));
         controllerFuture = new MediaController.Builder(this, token).buildAsync();
@@ -86,7 +91,17 @@ public final class MainActivity extends Activity {
                 controller = controllerFuture.get();
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(PlaybackException error) {
-                        runOnUiThread(() -> sendStatus("Erreur audio : " + safeMessage(error)));
+                        runOnUiThread(() -> {
+                            sendStatus("Interruption audio : " + safeMessage(error) + " · tentative de reprise…");
+                            retryCurrentTrack();
+                        });
+                    }
+                    @Override public void onPlaybackStateChanged(int state) {
+                        if (state == Player.STATE_BUFFERING) {
+                            runOnUiThread(() -> sendStatus("Reconnexion au flux audio…"));
+                        } else if (state == Player.STATE_READY && controller != null && controller.getPlayWhenReady()) {
+                            runOnUiThread(() -> sendStatus("Lecture en cours dans UNSONMIS."));
+                        }
                     }
                     @Override public void onIsPlayingChanged(boolean playing) {
                         runOnUiThread(() -> {
@@ -137,47 +152,12 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void play(String url, String title, String artist) {
-            worker.execute(() -> {
-                try {
-                    StreamInfo info = StreamInfo.getInfo(url);
-                    List<AudioStream> streams = info.getAudioStreams();
-                    if (streams == null || streams.isEmpty()) throw new IllegalStateException("Aucun flux audio disponible.");
-                    // Prefer M4A/AAC: it is supported by virtually all Android devices.
-                    // Fall back to the highest-bitrate stream when AAC is unavailable.
-                    AudioStream best = null;
-                    for (AudioStream candidate : streams) {
-                        if (candidate.getFormat() == MediaFormat.M4A) {
-                            best = candidate;
-                            break;
-                        }
-                    }
-                    if (best == null) {
-                        best = streams.get(0);
-                        for (AudioStream candidate : streams) {
-                            if (candidate.getAverageBitrate() > best.getAverageBitrate()) best = candidate;
-                        }
-                    }
-                    Uri uri = Uri.parse(best.getContent());
-                    String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
-                    MediaItem.Builder builder = new MediaItem.Builder().setUri(uri)
-                        .setMediaMetadata(new MediaMetadata.Builder().setTitle(title).setArtist(artist).build());
-                    if (path.endsWith(".m3u8")) {
-                        builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-                    } else if (best.getFormat() != null && best.getFormat().getMimeType() != null) {
-                        builder.setMimeType(best.getFormat().getMimeType());
-                    }
-                    MediaItem item = builder.build();
-                    final String selectedFormat = best.getFormat() == null ? "format inconnu" : best.getFormat().getMimeType();
-                    final int selectedBitrate = best.getAverageBitrate();
-                    runOnUiThread(() -> {
-                        if (controller == null) { pendingMediaItem = item; sendStatus("Lecteur en connexion · " + selectedFormat); }
-                        else {
-                            sendStatus("Flux audio obtenu · " + selectedFormat + (selectedBitrate > 0 ? " · " + selectedBitrate + " kbit/s" : ""));
-                            startPlayback(item);
-                        }
-                    });
-                } catch (Exception e) { sendStatus("Lecture impossible : " + safeMessage(e)); }
-            });
+            activeSourceUrl = url;
+            activeTrackTitle = title;
+            activeTrackArtist = artist;
+            playbackRequestId++;
+            retryCount = 0;
+            resolveAndStart(url, title, artist, playbackRequestId, false);
         }
 
         @JavascriptInterface public void pause() { runOnUiThread(() -> { if (controller != null) controller.pause(); }); }
@@ -194,6 +174,97 @@ public final class MainActivity extends Activity {
         String js = "window.onNativeTrackState && window.onNativeTrackState("
             + JSONObject.quote(title) + "," + JSONObject.quote(artist) + "," + playing + ")";
         web.evaluateJavascript(js, null);
+    }
+
+    private MediaItem resolveAudioMediaItem(String sourceUrl, String title, String artist) throws Exception {
+        StreamInfo info = StreamInfo.getInfo(sourceUrl);
+        List<AudioStream> streams = info.getAudioStreams();
+        if (streams == null || streams.isEmpty()) throw new IllegalStateException("Aucun flux audio disponible.");
+
+        AudioStream best = null;
+        for (AudioStream candidate : streams) {
+            if (candidate.getFormat() == MediaFormat.M4A
+                    && (best == null || candidate.getAverageBitrate() > best.getAverageBitrate())) {
+                best = candidate;
+            }
+        }
+        if (best == null) {
+            best = streams.get(0);
+            for (AudioStream candidate : streams) {
+                if (candidate.getAverageBitrate() > best.getAverageBitrate()) best = candidate;
+            }
+        }
+
+        Uri uri = Uri.parse(best.getContent());
+        String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase();
+        MediaItem.Builder builder = new MediaItem.Builder().setUri(uri)
+                .setMediaMetadata(new MediaMetadata.Builder().setTitle(title).setArtist(artist).build());
+        if (path.endsWith(".m3u8")) {
+            builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+        } else if (best.getFormat() != null && best.getFormat().getMimeType() != null) {
+            builder.setMimeType(best.getFormat().getMimeType());
+        }
+        return builder.build();
+    }
+
+    private void resolveAndStart(String sourceUrl, String title, String artist, int requestId, boolean retry) {
+        worker.execute(() -> {
+            try {
+                MediaItem item = resolveAudioMediaItem(sourceUrl, title, artist);
+                runOnUiThread(() -> {
+                    if (requestId != playbackRequestId) return;
+                    if (controller == null) {
+                        pendingMediaItem = item;
+                        sendStatus("Lecteur en connexion…");
+                    } else {
+                        controller.setMediaItem(item);
+                        controller.prepare();
+                        controller.play();
+                        sendStatus(retry ? "Flux actualisé · reprise de la lecture…" : "Démarrage du morceau…");
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (requestId == playbackRequestId) {
+                        sendStatus((retry ? "Reprise impossible : " : "Lecture impossible : ") + safeMessage(e));
+                    }
+                });
+            }
+        });
+    }
+
+    private void retryCurrentTrack() {
+        if (activeSourceUrl == null || activeSourceUrl.trim().isEmpty()) return;
+        if (retryCount >= 2) {
+            sendStatus("Le flux reste indisponible après 2 tentatives. Relance le morceau.");
+            return;
+        }
+        retryCount++;
+        final int requestId = playbackRequestId;
+        final String sourceUrl = activeSourceUrl;
+        final String title = activeTrackTitle == null ? "Musique NewPipe" : activeTrackTitle;
+        final String artist = activeTrackArtist == null ? "Artiste inconnu" : activeTrackArtist;
+        sendStatus("Flux interrompu · nouvelle tentative " + retryCount + "/2…");
+        worker.execute(() -> {
+            try { Thread.sleep(900L * retryCount); } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            if (requestId == playbackRequestId) {
+                try {
+                    MediaItem item = resolveAudioMediaItem(sourceUrl, title, artist);
+                    runOnUiThread(() -> {
+                        if (requestId != playbackRequestId || controller == null) return;
+                        controller.setMediaItem(item);
+                        controller.prepare();
+                        controller.play();
+                        sendStatus("Flux renouvelé · reprise de la lecture…");
+                    });
+                } catch (Exception e) {
+                    sendStatus("Reprise impossible : " + safeMessage(e));
+                }
+            }
+        });
     }
 
     private void startPlayback(MediaItem item) {
