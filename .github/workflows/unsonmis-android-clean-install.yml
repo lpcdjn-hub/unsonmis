@@ -40,7 +40,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.1.0 UNSONMIS-Android-1.1.0.apk \
-            --repo ${{ github.repository }} \
-            --title "UNSONMIS Android 1.1.0" \
-            --notes "Application Android UNSONMIS 1.1.0. Téléchargement direct de l'APK installable."
+          if gh release view v1.1.0 --repo ${{ github.repository }} >/dev/null 2>&1; then
+            gh release upload v1.1.0 UNSONMIS-Android-1.1.0.apk --repo ${{ github.repository }} --clobber
+          else
+            gh release create v1.1.0 UNSONMIS-Android-1.1.0.apk \
+              --repo ${{ github.repository }} \
+              --title "UNSONMIS Android 1.1.0" \
+              --notes "Application Android UNSONMIS 1.1.0. Téléchargement direct de l'APK installable."
+          fi
