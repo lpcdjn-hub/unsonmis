@@ -43,7 +43,8 @@ android {
 }
 
 dependencies {
-    implementation 'com.github.teamnewpipe:NewPipeExtractor:v0.27.2'
+    // SkyTube's maintained NewPipe Extractor fork includes newer YouTube parser fixes.
+    implementation 'io.github.skytubeteam:extractor:2026-12-06'
     implementation 'androidx.media3:media3-exoplayer:1.7.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.7.1'
     implementation 'androidx.media3:media3-session:1.7.1'
