@@ -818,7 +818,15 @@ if(newPipeForm) newPipeForm.addEventListener("submit",event=>{
     window.onNativeNewPipeStatus("Recherche NewPipe en cours…");
     window.UNSONMISNewPipe.search(query);
   } else {
-    window.onNativeNewPipeStatus("Ouvre l'application Android UNSONMIS pour utiliser NewPipe.");
+    // Depuis un navigateur mobile, transmettre la recherche à l'application Android
+    // via le schéma déclaré dans AndroidManifest.xml.
+    const deepLink = "unsonmis://search?q=" + encodeURIComponent(query);
+    window.onNativeNewPipeStatus("Ouverture de la recherche dans UNSONMIS Android…");
+    const fallbackTimer = window.setTimeout(() => {
+      window.onNativeNewPipeStatus("Si UNSONMIS ne s'ouvre pas, installe ou mets à jour l'application Android puis réessaie.");
+    }, 1800);
+    window.addEventListener("pagehide", () => window.clearTimeout(fallbackTimer), { once: true });
+    window.location.href = deepLink;
   }
 });
 
