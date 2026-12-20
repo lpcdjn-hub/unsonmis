@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,9 +28,17 @@ jobs:
           gradle-version: '8.9'
       - name: Build APK
         run: gradle --no-daemon -p unsonmis-android :app:assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: UNSONMIS-Android-1.1.0-install
           path: unsonmis-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1.0 unsonmis-android/app/build/outputs/apk/debug/app-debug.apk \
+            --repo ${{ github.repository }} \
+            --title "UNSONMIS Android 1.1.0" \
+            --notes "Application Android UNSONMIS 1.1.0. Téléchargement direct de l'APK installable."
