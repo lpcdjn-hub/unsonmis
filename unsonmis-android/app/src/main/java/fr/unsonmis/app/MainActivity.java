@@ -56,6 +56,11 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                // Explicitly report whether the native Android bridge is visible to this page.
+                view.evaluateJavascript(
+                    "(function(){var ok=!!window.UNSONMISNewPipe;if(window.onNativeAppDetected)window.onNativeAppDetected(ok);return ok;})()",
+                    null
+                );
                 syncNativePlayerToWeb();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
