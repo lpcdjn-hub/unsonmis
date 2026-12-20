@@ -25,6 +25,9 @@ public final class ExtractorDownloader extends Downloader {
         connection.setRequestProperty("User-Agent",
                 "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
         connection.setRequestProperty("Accept-Language", "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7");
+        connection.setRequestProperty("Referer", "https://www.youtube.com/");
+        connection.setRequestProperty("Origin", "https://www.youtube.com");
+        connection.setRequestProperty("Accept", "text/html,application/json;q=0.9,*/*;q=0.8");
         connection.setRequestProperty("Accept-Encoding", "gzip");
         for (Map.Entry<String, List<String>> header : request.headers().entrySet()) {
             if (header.getKey() == null) continue;
