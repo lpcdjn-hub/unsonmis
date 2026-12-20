@@ -741,9 +741,23 @@ header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
 <script>
 
 /* Pont NewPipe Android : les résultats et la lecture restent dans UNSONMIS. */
+let nativeNewPipeActive = false;
 window.onNativeNewPipeStatus = function(message) {
   const node=document.getElementById("newPipeHomeStatus");
   if(node) node.textContent=String(message || "");
+};
+window.onNativeTrackState = function(title, artist, playing) {
+  nativeNewPipeActive = true;
+  const titleNode=document.getElementById("npTitle");
+  const artistNode=document.getElementById("npArtist");
+  const playButton=document.getElementById("playPauseBtn");
+  if(titleNode) titleNode.textContent=String(title || "Musique NewPipe");
+  if(artistNode) artistNode.textContent=String(artist || "Artiste inconnu");
+  if(playButton) {
+    playButton.textContent=playing ? "⏸" : "▶";
+    playButton.setAttribute("aria-label",playing ? "Mettre en pause" : "Reprendre la lecture");
+  }
+  window.onNativeNewPipeStatus(playing ? "Lecture en cours dans UNSONMIS." : "Morceau prêt · appuie sur Lecture pour reprendre.");
 };
 window.onNativeNewPipeResults = function(payload) {
   const list=document.getElementById("newPipeHomeResults");
@@ -1348,6 +1362,7 @@ async function requestAudioPlay() {
 }
 
 function playFromQueue(queue, index) {
+  nativeNewPipeActive = false;
   currentQueue = queue;
   currentIndex = index;
   const item = currentQueue[currentIndex];
@@ -1373,6 +1388,11 @@ function playFromQueue(queue, index) {
   }
 
 playPauseButton.onclick = async () => {
+  if (nativeNewPipeActive && window.UNSONMISNewPipe) {
+    if (confirmedPlaying) window.UNSONMISNewPipe.pause();
+    else window.UNSONMISNewPipe.resume();
+    return;
+  }
   if (!audio.src) {
     if (radios.length > 0) {
       const q = radios.map(r => ({ title: r.name, artist: r.desc, url: r.url, isLive: true }));
