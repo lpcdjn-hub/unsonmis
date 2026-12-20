@@ -3136,7 +3136,15 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
    const results=document.getElementById('newPipeHomeResults');
    if(results)results.innerHTML='';
    if(window.UNSONMISNewPipe){window.UNSONMISNewPipe.search(query);}
-   else {status.textContent='Ouverture de la recherche dans UNSONMIS…'; window.location.href='unsonmis://search?q='+encodeURIComponent(query);}
+   else {
+     status.textContent='Cette version est la PWA. Ouverture de l’application Android UNSONMIS…';
+     window.location.href='unsonmis://search?q='+encodeURIComponent(query);
+     setTimeout(function(){
+       if(!window.UNSONMISNewPipe){
+         status.textContent='Pour rechercher et écouter avec NewPipe, ouvre l’application Android UNSONMIS installée depuis l’APK (pas le raccourci du site/PWA).';
+       }
+     },1200);
+   }
  });
 })();
 </script>
