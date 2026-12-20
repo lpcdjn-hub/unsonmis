@@ -57,6 +57,15 @@ public final class MainActivity extends Activity {
     private volatile int playbackRequestId = 0;
     private int retryCount = 0;
     private volatile boolean playbackIntended = false;
+    private volatile List<NativeTrack> nativeResults = new ArrayList<>();
+    private volatile int nativeTrackIndex = -1;
+
+    private static final class NativeTrack {
+        final String url, title, artist;
+        NativeTrack(String url, String title, String artist) {
+            this.url = url; this.title = title; this.artist = artist;
+        }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -125,6 +134,8 @@ public final class MainActivity extends Activity {
                             runOnUiThread(() -> sendStatus("Reconnexion au flux audio…"));
                         } else if (state == Player.STATE_READY && controller != null && controller.getPlayWhenReady()) {
                             runOnUiThread(() -> sendStatus("Lecture en cours dans UNSONMIS."));
+                        } else if (state == Player.STATE_ENDED && playbackIntended) {
+                            runOnUiThread(() -> playNextNativeTrack(false));
                         }
                     }
                     @Override public void onIsPlayingChanged(boolean playing) {
@@ -164,6 +175,7 @@ public final class MainActivity extends Activity {
                     StreamingService service = NewPipe.getService("YouTube");
                     SearchInfo info = SearchInfo.getInfo(service, service.getSearchQHFactory().fromQuery(q));
                     JSONArray array = new JSONArray();
+                    List<NativeTrack> foundTracks = new ArrayList<>();
                     for (InfoItem item : info.getRelatedItems()) {
                         if (!(item instanceof StreamInfoItem)) continue;
                         StreamInfoItem stream = (StreamInfoItem)item;
@@ -172,10 +184,13 @@ public final class MainActivity extends Activity {
                         row.put("artist", stream.getUploaderName());
                         row.put("url", stream.getUrl());
                         array.put(row);
+                        foundTracks.add(new NativeTrack(stream.getUrl(), stream.getName(), stream.getUploaderName()));
                     }
                     final String payload = array.toString();
                     runOnUiThread(() -> {
                         if (requestId != searchRequestId) return;
+                        nativeResults = foundTracks;
+                        nativeTrackIndex = -1;
                         mainHandler.removeCallbacks(timeout);
                         if (web != null) web.evaluateJavascript("window.onNativeNewPipeResults && window.onNativeNewPipeResults(" + JSONObject.quote(payload) + ")", null);
                         sendStatus(array.length() + " résultats trouvés · touche un titre pour écouter");
@@ -195,10 +210,22 @@ public final class MainActivity extends Activity {
             activeSourceUrl = url;
             activeTrackTitle = title;
             activeTrackArtist = artist;
+            List<NativeTrack> snapshot = nativeResults;
+            for (int i = 0; i < snapshot.size(); i++) {
+                if (snapshot.get(i).url.equals(url)) { nativeTrackIndex = i; break; }
+            }
             playbackRequestId++;
             retryCount = 0;
             playbackIntended = true;
             resolveAndStart(url, title, artist, playbackRequestId, false);
+        }
+
+        @JavascriptInterface public void next() {
+            runOnUiThread(() -> playNextNativeTrack(false));
+        }
+
+        @JavascriptInterface public void previous() {
+            runOnUiThread(() -> playNextNativeTrack(true));
         }
 
         @JavascriptInterface public void pause() {
@@ -221,6 +248,28 @@ public final class MainActivity extends Activity {
         }
     }
 
+
+    private void playNextNativeTrack(boolean previous) {
+        List<NativeTrack> snapshot = nativeResults;
+        if (snapshot == null || snapshot.isEmpty()) {
+            sendStatus("Fais d'abord une recherche NewPipe pour obtenir une liste de morceaux.");
+            return;
+        }
+        int nextIndex;
+        if (nativeTrackIndex < 0) nextIndex = 0;
+        else nextIndex = previous
+                ? (nativeTrackIndex - 1 + snapshot.size()) % snapshot.size()
+                : (nativeTrackIndex + 1) % snapshot.size();
+        NativeTrack track = snapshot.get(nextIndex);
+        nativeTrackIndex = nextIndex;
+        activeSourceUrl = track.url;
+        activeTrackTitle = track.title;
+        activeTrackArtist = track.artist;
+        playbackRequestId++;
+        retryCount = 0;
+        playbackIntended = true;
+        resolveAndStart(track.url, track.title, track.artist, playbackRequestId, false);
+    }
 
     private void syncNativePlayerToWeb() {
         if (web == null || controller == null || controller.getCurrentMediaItem() == null) return;
