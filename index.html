@@ -1408,6 +1408,10 @@ playPauseButton.onclick = async () => {
 };
 
 document.getElementById("nextBtn").onclick = () => {
+  if (nativeNewPipeActive && window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.next === "function") {
+    window.UNSONMISNewPipe.next();
+    return;
+  }
   if (currentQueue.length === 0) return;
   if (isShuffle) {
     currentIndex = Math.floor(Math.random() * currentQueue.length);
@@ -1418,6 +1422,10 @@ document.getElementById("nextBtn").onclick = () => {
 };
 
 document.getElementById("prevBtn").onclick = () => {
+  if (nativeNewPipeActive && window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.previous === "function") {
+    window.UNSONMISNewPipe.previous();
+    return;
+  }
   if (currentQueue.length === 0) return;
   currentIndex = (currentIndex - 1 + currentQueue.length) % currentQueue.length;
   playFromQueue(currentQueue, currentIndex);
@@ -1461,6 +1469,10 @@ audio.addEventListener("timeupdate", () => {
 });
 
 document.getElementById("seekBar").addEventListener("input", (e) => {
+  if (nativeNewPipeActive && window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.seekToPercent === "function") {
+    window.UNSONMISNewPipe.seekToPercent(Math.round(Number(e.target.value) || 0));
+    return;
+  }
   if (!isLiveStream && audio.duration) {
     audio.currentTime = (e.target.value / 100) * audio.duration;
   }
