@@ -24,13 +24,14 @@ public final class PlaybackService extends MediaSessionService {
                 ))
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(25000)
-                .setReadTimeoutMs(30000);
+                .setReadTimeoutMs(60000);
 
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(this, httpFactory);
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory);
 
         ExoPlayer player = new ExoPlayer.Builder(this)
                 .setMediaSourceFactory(mediaSourceFactory)
+                .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
                 .build();
 
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
