@@ -748,6 +748,7 @@ window.onNativeNewPipeStatus = function(message) {
 };
 window.onNativeTrackState = function(title, artist, playing) {
   nativeNewPipeActive = true;
+  confirmedPlaying = !!playing;
   const titleNode=document.getElementById("npTitle");
   const artistNode=document.getElementById("npArtist");
   const playButton=document.getElementById("playPauseBtn");
@@ -758,6 +759,16 @@ window.onNativeTrackState = function(title, artist, playing) {
     playButton.setAttribute("aria-label",playing ? "Mettre en pause" : "Reprendre la lecture");
   }
   window.onNativeNewPipeStatus(playing ? "Lecture en cours dans UNSONMIS." : "Morceau prêt · appuie sur Lecture pour reprendre.");
+};
+window.onNativeProgress = function(positionMs, durationMs) {
+  const seek = document.getElementById("seekBar");
+  const current = document.getElementById("currentTime");
+  const duration = document.getElementById("durationTime");
+  if (!seek || !durationMs || durationMs <= 0) return;
+  const percent = Math.max(0, Math.min(100, (positionMs / durationMs) * 100));
+  if (document.activeElement !== seek) seek.value = String(percent);
+  if (current) current.textContent = fmtTime(positionMs / 1000);
+  if (duration) duration.textContent = fmtTime(durationMs / 1000);
 };
 window.onNativeNewPipeResults = function(payload) {
   const list=document.getElementById("newPipeHomeResults");
