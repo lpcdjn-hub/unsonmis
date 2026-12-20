@@ -10,12 +10,12 @@ android {
     namespace 'fr.unsonmis.app'
     compileSdk 35
     defaultConfig {
-        // Keep this package ID unchanged for all future UNSONMIS updates.
-        applicationId 'fr.unsonmis.app.newpipe'
+        // Separate package avoids signature conflicts with the earlier test builds.
+        applicationId 'fr.unsonmis.app.player'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '1.0.8'
+        versionCode 10
+        versionName '1.0.9'
     }
     signingConfigs {
         release {
