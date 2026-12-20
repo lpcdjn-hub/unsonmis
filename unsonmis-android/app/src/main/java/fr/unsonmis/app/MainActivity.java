@@ -91,8 +91,9 @@ public final class MainActivity extends Activity {
                 controller = controllerFuture.get();
                 controller.addListener(new Player.Listener() {
                     @Override public void onPlayerError(PlaybackException error) {
+                        android.util.Log.e("UNSONMIS-PLAYER", "Media3 playback failure", error);
                         runOnUiThread(() -> {
-                            sendStatus("Interruption audio : " + safeMessage(error) + " · tentative de reprise…");
+                            sendStatus("Erreur audio (" + error.errorCodeName + ") : " + describePlaybackError(error) + " · tentative de reprise…");
                             retryCurrentTrack();
                         });
                     }
@@ -284,6 +285,19 @@ public final class MainActivity extends Activity {
     private String safeMessage(Throwable error) {
         String message = error.getMessage();
         return message == null || message.trim().isEmpty() ? error.getClass().getSimpleName() : message;
+    }
+
+    private String describePlaybackError(Throwable error) {
+        StringBuilder details = new StringBuilder(safeMessage(error));
+        Throwable cause = error.getCause();
+        int depth = 0;
+        while (cause != null && cause != error && depth < 5) {
+            String message = safeMessage(cause);
+            if (!message.equals(details.toString())) details.append(" → ").append(message);
+            cause = cause.getCause();
+            depth++;
+        }
+        return details.toString();
     }
 
     private void handleSearchIntent(android.content.Intent intent) {
