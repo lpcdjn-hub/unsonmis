@@ -26,11 +26,29 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon -p unsonmis-android :app:assembleDebug
-      - name: Upload APK
+      - name: Restore permanent Android signing key
+        env:
+          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os
+          raw = os.environ.get("ANDROID_SIGNING_BUNDLE", "")
+          if not raw:
+              raise SystemExit("Missing GitHub Actions secret ANDROID_SIGNING_BUNDLE")
+          data = json.loads(base64.b64decode(raw))
+          with open("unsonmis-android/release.jks", "wb") as f:
+              f.write(base64.b64decode(data["keystore_base64"]))
+          with open("unsonmis-android/signing.properties", "w") as f:
+              f.write("storeFile=release.jks\\n")
+              f.write("storePassword=" + data["store_password"] + "\\n")
+              f.write("keyAlias=" + data["key_alias"] + "\\n")
+              f.write("keyPassword=" + data["key_password"] + "\\n")
+          PY
+      - name: Build signed release APK
+        run: gradle --no-daemon -p unsonmis-android :app:assembleRelease
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: UNSONMIS-Android-debug-APK
-          path: unsonmis-android/app/build/outputs/apk/debug/app-debug.apk
+          name: UNSONMIS-Android-1.0.8-signed
+          path: unsonmis-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
