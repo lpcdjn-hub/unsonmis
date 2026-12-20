@@ -742,6 +742,8 @@ header { background: linear-gradient(180deg,#171717 0%,#090909 100%); }
 
 /* Pont NewPipe Android : les résultats et la lecture restent dans UNSONMIS. */
 let nativeNewPipeActive = false;
+let nativeSearchQueue = [];
+let nativeSearchIndex = -1;
 window.onNativeNewPipeStatus = function(message) {
   const node=document.getElementById("newPipeHomeStatus");
   if(node) node.textContent=String(message || "");
@@ -777,9 +779,13 @@ window.onNativeNewPipeResults = function(payload) {
   let rows=[];
   try { rows=typeof payload==="string" ? JSON.parse(payload) : payload; } catch(e) { rows=[]; }
   if(!Array.isArray(rows) || !rows.length) {
+    nativeSearchQueue = [];
+    nativeSearchIndex = -1;
     window.onNativeNewPipeStatus("Aucun résultat trouvé. Essaie un autre titre ou artiste.");
     return;
   }
+  nativeSearchQueue = rows;
+  nativeSearchIndex = -1;
   window.onNativeNewPipeStatus(rows.length+" résultat(s) · touche un titre pour écouter");
   rows.forEach(track=>{
     const button=document.createElement("button");
@@ -790,6 +796,7 @@ window.onNativeNewPipeResults = function(payload) {
     const artist=document.createElement("small"); artist.textContent=track.artist || "Artiste inconnu";
     meta.append(title,artist); button.append(icon,meta);
     button.addEventListener("click",()=>{
+      nativeSearchIndex = nativeSearchQueue.findIndex(item => item && item.url === track.url);
       if(window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.play==="function") {
         window.onNativeNewPipeStatus("Préparation de la lecture dans UNSONMIS…");
         window.UNSONMISNewPipe.play(String(track.url||""),String(track.title||"Musique NewPipe"),String(track.artist||""));
@@ -1419,8 +1426,12 @@ playPauseButton.onclick = async () => {
 };
 
 document.getElementById("nextBtn").onclick = () => {
-  if (nativeNewPipeActive && window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.next === "function") {
-    window.UNSONMISNewPipe.next();
+  if (nativeNewPipeActive && window.UNSONMISNewPipe) {
+    if (nativeSearchQueue.length) {
+      nativeSearchIndex = (nativeSearchIndex + 1 + nativeSearchQueue.length) % nativeSearchQueue.length;
+      const track = nativeSearchQueue[nativeSearchIndex];
+      window.UNSONMISNewPipe.play(String(track.url || ""), String(track.title || "Musique NewPipe"), String(track.artist || ""));
+    } else if (typeof window.UNSONMISNewPipe.next === "function") window.UNSONMISNewPipe.next();
     return;
   }
   if (currentQueue.length === 0) return;
@@ -1433,8 +1444,12 @@ document.getElementById("nextBtn").onclick = () => {
 };
 
 document.getElementById("prevBtn").onclick = () => {
-  if (nativeNewPipeActive && window.UNSONMISNewPipe && typeof window.UNSONMISNewPipe.previous === "function") {
-    window.UNSONMISNewPipe.previous();
+  if (nativeNewPipeActive && window.UNSONMISNewPipe) {
+    if (nativeSearchQueue.length) {
+      nativeSearchIndex = nativeSearchIndex <= 0 ? nativeSearchQueue.length - 1 : nativeSearchIndex - 1;
+      const track = nativeSearchQueue[nativeSearchIndex];
+      window.UNSONMISNewPipe.play(String(track.url || ""), String(track.title || "Musique NewPipe"), String(track.artist || ""));
+    } else if (typeof window.UNSONMISNewPipe.previous === "function") window.UNSONMISNewPipe.previous();
     return;
   }
   if (currentQueue.length === 0) return;
